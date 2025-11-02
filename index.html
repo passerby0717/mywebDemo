@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>一份特别的礼物</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #ffeef8 0%, #fff5f8 50%, #ffeef0 100%);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            /* iOS Safari */
+            overflow: hidden;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+            /* 移除点击高亮 */
+            touch-action: manipulation;
+            /* 优化触摸 */
+        }
+
+        .message-box {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid rgba(255, 182, 193, 0.7);
+            border-radius: 18px;
+            padding: 14px 18px;
+            box-shadow: 0 4px 20px rgba(255, 182, 193, 0.35),
+                0 2px 10px rgba(0, 0, 0, 0.12);
+            transition: transform 0.2s ease, opacity 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 10;
+            user-select: none;
+            -webkit-user-select: none;
+            opacity: 0;
+            visibility: hidden;
+            will-change: transform, opacity;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .message-box.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 移动端优化：移除hover效果，使用触摸反馈 */
+        @media (hover: hover) and (pointer: fine) {
+            .message-box:hover {
+                transform: scale(1.05) translateZ(0);
+                box-shadow: 0 6px 20px rgba(255, 182, 193, 0.4),
+                    0 3px 10px rgba(0, 0, 0, 0.15);
+            }
+        }
+
+        .message-box:active {
+            transform: scale(0.98) translateZ(0);
+        }
+
+        .message-box.floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translate3d(0, 0, 0);
+            }
+
+            50% {
+                transform: translate3d(0, -8px, 0);
+            }
+        }
+
+        /* 弹框出现动画 */
+        .message-box.pop-in {
+            animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3) translateZ(0) translateY(20px);
+            }
+
+            50% {
+                transform: scale(1.15) translateZ(0) translateY(-5px);
+            }
+
+            70% {
+                transform: scale(0.95) translateZ(0) translateY(2px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1) translateZ(0) translateY(0);
+            }
+        }
+
+        /* 当有浮动动画时，弹跳动画不执行 */
+        .message-box.floating.pop-in {
+            animation: none;
+        }
+
+
+        .heart-icon {
+            color: #ff69b4;
+            font-size: 1.3em;
+            animation: heartbeat 1.5s ease-in-out infinite;
+            flex-shrink: 0;
+            /* 防止压缩 */
+        }
+
+        @keyframes heartbeat {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+        .message-text {
+            color: #ff69b4;
+            font-weight: 600;
+            font-size: 16px;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+
+        /* 小屏幕移动端优化 */
+        @media (max-width: 374px) {
+            .message-box {
+                padding: 12px 16px;
+                border-radius: 16px;
+            }
+
+            .message-text {
+                font-size: 14px;
+            }
+
+            .heart-icon {
+                font-size: 1.2em;
+            }
+        }
+
+        /* 平板端样式 */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .message-box {
+                padding: 16px 22px;
+                border-radius: 20px;
+            }
+
+            .message-text {
+                font-size: 18px;
+            }
+
+            .heart-icon {
+                font-size: 1.5em;
+            }
+        }
+
+        /* PC端样式 */
+        @media (min-width: 1024px) {
+            .message-box {
+                padding: 18px 26px;
+                border-radius: 22px;
+            }
+
+            .message-text {
+                font-size: 20px;
+            }
+
+            .heart-icon {
+                font-size: 1.6em;
+            }
+        }
+
+        /* 模态对话框样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-box {
+            background: rgba(255, 255, 255, 0.98);
+            border: 3px solid rgba(255, 182, 193, 0.8);
+            border-radius: 28px;
+            padding: 35px 28px;
+            box-shadow: 0 10px 40px rgba(255, 182, 193, 0.4),
+                0 5px 15px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            width: 85%;
+            max-width: 420px;
+            text-align: center;
+            transform: scale(0.85);
+            transition: transform 0.3s ease;
+            margin: 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .modal-overlay.show .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-heart {
+            font-size: 3em;
+            color: #ff69b4;
+            margin-bottom: 24px;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+
+        .modal-title {
+            color: #ff69b4;
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 28px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2.5px solid rgba(255, 182, 193, 0.6);
+            border-radius: 16px;
+            font-size: 18px;
+            margin-bottom: 28px;
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            font-family: inherit;
+            -webkit-appearance: none;
+            appearance: none;
+            background: white;
+        }
+
+        .modal-input:focus {
+            border-color: #ff69b4;
+            box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.2);
+        }
+
+        .modal-button {
+            background: linear-gradient(135deg, #ff69b4 0%, #ff8cc8 100%);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            border-radius: 16px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 5px 18px rgba(255, 105, 180, 0.35);
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            min-width: 120px;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .modal-button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 7px 22px rgba(255, 105, 180, 0.45);
+            }
+        }
+
+        .modal-button:active {
+            transform: translateY(1px) scale(0.98);
+            box-shadow: 0 3px 12px rgba(255, 105, 180, 0.3);
+        }
+
+        /* 超小屏幕优化 */
+        @media (max-width: 374px) {
+            .modal-box {
+                padding: 28px 22px;
+                width: 88%;
+            }
+
+            .modal-heart {
+                font-size: 2.5em;
+                margin-bottom: 20px;
+            }
+
+            .modal-title {
+                font-size: 18px;
+                margin-bottom: 24px;
+            }
+
+            .modal-input {
+                font-size: 16px;
+                padding: 14px 18px;
+            }
+
+            .modal-button {
+                padding: 16px 40px;
+                font-size: 18px;
+            }
+        }
+
+        /* 平板和PC端优化 */
+        @media (min-width: 768px) {
+            .modal-box {
+                padding: 45px 55px;
+                max-width: 480px;
+            }
+
+            .modal-heart {
+                font-size: 3.5em;
+            }
+
+            .modal-title {
+                font-size: 26px;
+            }
+
+            .modal-input {
+                font-size: 20px;
+            }
+
+            .modal-button {
+                padding: 20px 60px;
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 输入名字的模态框 -->
+    <div id="nameModal" class="modal-overlay show">
+        <div class="modal-box">
+            <div class="modal-heart">❤️</div>
+            <div class="modal-title">请输入你的名字</div>
+            <input type="text" id="nameInput" class="modal-input" placeholder="在这里输入你的名字..." autofocus
+                autocomplete="off" inputmode="text">
+            <button class="modal-button" onclick="handleNameSubmit()">确定</button>
+        </div>
+    </div>
+
+    <!-- 确认礼物的模态框 -->
+    <div id="giftModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-heart">❤️</div>
+            <div class="modal-title" id="giftMessage">亲爱的，这里有你的一个神秘礼物，确定要打开吗？</div>
+            <button class="modal-button" onclick="handleGiftConfirm()">确定</button>
+        </div>
+    </div>
+
+    <!-- 背景音乐 -->
+    <audio id="backgroundMusic" loop preload="auto">
+        <!-- 如果用户有音频文件，可以在这里添加 -->
+        <source src="likely.mp3" type="audio/mpeg">
+        <!-- <source src="your-music-file.mp3" type="audio/mpeg"> -->
+        <!-- <source src="your-music-file.ogg" type="audio/ogg"> -->
+        <!-- 为了演示，这里使用静音音频占位，实际使用时请替换为真实音频文件 -->
+    </audio>
+
+    <script>
+        const messages = [
+            "多喝水哦~",
+            "保持好心情",
+            "每天都要元气满满",
+            "保持微笑",
+            "好好爱自己",
+            "今天要努力哦！",
+            "梦想成真",
+            "早一点休息",
+            "愿所有烦恼都消失",
+            "顺顺利利",
+            "期待下一次见面",
+            "别熬夜",
+            "今天过得开心嘛",
+            "天冷了，多穿衣服",
+            "加油！你很棒",
+            "一切都会好起来",
+            "享受当下",
+            "平安喜乐"
+        ];
+
+        let messageBoxes = [];
+        let animationPaused = false;
+        let userName = '';
+        let usedMessages = []; // 记录已使用的文字索引
+        let backgroundMusic = null; // 背景音乐对象
+        let musicStarted = false; // 音乐是否已开始播放
+
+        // 根据屏幕大小计算提示框数量，铺满整个屏幕
+        function getBoxCount() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const area = width * height;
+            const isMobile = width < 768;
+
+            // 根据屏幕面积计算，大幅增加数量确保填满屏幕
+            if (width >= 1024) {
+                // PC端 - 大幅增加数量铺满屏幕
+                return Math.floor(area / 12000);
+            } else if (width >= 768) {
+                // 平板
+                return Math.floor(area / 15000);
+            } else {
+                // 移动端 - 大幅增加数量，确保填充满屏幕
+                return Math.floor(area / 10000);
+            }
+        }
+
+        // 不再需要从四周生成起始位置，改为直接弹框出现
+
+        // 生成随机目标位置（铺满整个屏幕，确保不超出边界）
+        function getRandomTargetPosition(boxWidth = 0, boxHeight = 0) {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const isMobile = width < 768;
+
+            // 移动端留出最小边距（仅考虑提示框尺寸），确保填充满屏幕
+            // PC端也减小边距以填满屏幕
+            const marginX = isMobile ? Math.max(boxWidth / 2 + 5, 5) : Math.max(boxWidth / 2 + 10, width * 0.02);
+            const marginY = isMobile ? Math.max(boxHeight / 2 + 5, 5) : Math.max(boxHeight / 2 + 10, height * 0.02);
+
+            // 确保位置不会超出屏幕边界
+            const minX = marginX;
+            const maxX = Math.max(minX, width - marginX);
+            const minY = marginY;
+            const maxY = Math.max(minY, height - marginY);
+
+            return {
+                x: minX + Math.random() * Math.max(1, maxX - minX),
+                y: minY + Math.random() * Math.max(1, maxY - minY)
+            };
+        }
+
+        // 检查位置是否与其他提示框重叠
+        function isOverlapping(x, y, width, height, boxes) {
+            const isMobile = window.innerWidth < 768;
+            // 大幅减小间距，让提示框更紧密排列以填满屏幕
+            const padding = isMobile ? 8 : 12;
+            for (let box of boxes) {
+                const boxRect = box.getBoundingClientRect();
+                if (x < boxRect.right + padding &&
+                    x + width > boxRect.left - padding &&
+                    y < boxRect.bottom + padding &&
+                    y + height > boxRect.top - padding) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 获取一个文字（确保每个文字都会显示）
+        function getMessage(index) {
+            // 如果所有文字都已使用过，重置列表
+            if (usedMessages.length >= messages.length) {
+                usedMessages = [];
+            }
+
+            // 获取可用的文字索引（排除已使用的）
+            const availableIndices = [];
+            for (let i = 0; i < messages.length; i++) {
+                if (!usedMessages.includes(i)) {
+                    availableIndices.push(i);
+                }
+            }
+
+            // 如果有未使用的文字，随机选择一个
+            let messageIndex;
+            if (availableIndices.length > 0) {
+                const randomIndex = Math.floor(Math.random() * availableIndices.length);
+                messageIndex = availableIndices[randomIndex];
+            } else {
+                // 如果所有文字都已使用，随机选择一个
+                messageIndex = Math.floor(Math.random() * messages.length);
+            }
+
+            // 记录已使用
+            usedMessages.push(messageIndex);
+
+            return messages[messageIndex];
+        }
+
+        // 创建提示框
+        function createMessageBox(index) {
+            const box = document.createElement('div');
+            box.className = 'message-box';
+
+            const message = getMessage(index);
+
+            box.innerHTML = `
+                <span class="heart-icon">❤️</span>
+                <span class="message-text">${message}</span>
+            `;
+
+            document.body.appendChild(box);
+
+            // 强制重排以获取准确尺寸（在隐藏状态下）
+            void box.offsetWidth;
+
+            // 获取提示框实际尺寸
+            const rect = box.getBoundingClientRect();
+            const boxWidth = rect.width;
+            const boxHeight = rect.height;
+
+            // 生成不重叠的目标位置（传入尺寸以确保边界检测准确）
+            // 增加尝试次数，因为数量多了需要更多尝试
+            let targetPos = getRandomTargetPosition(boxWidth, boxHeight);
+            let attempts = 0;
+            const maxAttempts = 200; // 增加尝试次数
+            while (isOverlapping(targetPos.x, targetPos.y, boxWidth, boxHeight, messageBoxes) && attempts < maxAttempts) {
+                targetPos = getRandomTargetPosition(boxWidth, boxHeight);
+                attempts++;
+            }
+
+            // 最终边界检查：确保提示框完全在屏幕内（移动端严格检查）
+            const isMobile = window.innerWidth < 768;
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+
+            // 计算提示框最终位置（中心点位置）
+            let finalX = targetPos.x - boxWidth / 2;
+            let finalY = targetPos.y - boxHeight / 2;
+
+            // 无论移动端还是PC端，都严格限制不超出屏幕
+            const minMargin = 3; // 最小边距
+            if (finalX < minMargin) finalX = minMargin;
+            if (finalY < minMargin) finalY = minMargin;
+            if (finalX + boxWidth > screenWidth - minMargin) finalX = screenWidth - boxWidth - minMargin;
+            if (finalY + boxHeight > screenHeight - minMargin) finalY = screenHeight - boxHeight - minMargin;
+
+            // 确保值不为负且有效
+            finalX = Math.max(minMargin, Math.min(finalX, screenWidth - boxWidth - minMargin));
+            finalY = Math.max(minMargin, Math.min(finalY, screenHeight - boxHeight - minMargin));
+
+            // 更新目标位置
+            targetPos.x = finalX + boxWidth / 2;
+            targetPos.y = finalY + boxHeight / 2;
+
+            // 直接设置到目标位置（不移动，直接弹出）
+            const targetX = finalX;
+            const targetY = finalY;
+
+            box.style.left = targetX + 'px';
+            box.style.top = targetY + 'px';
+            box.style.transform = 'translateZ(0) scale(0.3) translateY(20px)';
+            box.style.opacity = '0';
+            box.style.visibility = 'visible'; // 需要可见才能播放动画
+
+            // 添加到数组
+            messageBoxes.push(box);
+
+            // 一条一条弹出，设置延迟时间
+            const popDelay = index * 120; // 每个框间隔120ms弹出，让效果更明显
+
+            setTimeout(() => {
+                requestAnimationFrame(() => {
+                    // 显示提示框并播放弹跳动画
+                    box.classList.add('visible');
+                    box.classList.add('pop-in');
+
+                    // 弹跳动画结束后移除动画类，保持可见状态并开始浮动
+                    setTimeout(() => {
+                        box.classList.remove('pop-in');
+                        box.style.opacity = '1';
+                        box.style.transform = 'translateZ(0) scale(1) translateY(0)';
+
+                        // 开始浮动动画
+                        box.classList.add('floating');
+                    }, 600); // 动画持续时间
+                });
+            }, popDelay);
+        }
+
+        // 开始播放背景音乐
+        function startBackgroundMusic() {
+            if (musicStarted) return; // 如果已开始，不再重复启动
+
+            if (!backgroundMusic) {
+                backgroundMusic = document.getElementById('backgroundMusic');
+            }
+            if (!backgroundMusic) return;
+
+            // 设置音乐循环播放
+            backgroundMusic.loop = true;
+
+            // 尝试播放音乐
+            const playPromise = backgroundMusic.play();
+
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    // 播放成功
+                    musicStarted = true;
+                    console.log('背景音乐开始播放');
+                }).catch(error => {
+                    // 播放失败（可能是浏览器自动播放策略限制）
+                    console.log('自动播放被阻止，将在用户交互后播放:', error);
+                    // 标记需要用户交互后播放
+                    musicStarted = false;
+                });
+            }
+        }
+
+        // 停止背景音乐
+        function stopBackgroundMusic() {
+            if (backgroundMusic) {
+                backgroundMusic.pause();
+                backgroundMusic.currentTime = 0;
+                musicStarted = false;
+            }
+        }
+
+        // 开始创建提示框，铺满整个屏幕
+        function startNewRound() {
+            // 安全检查：确保不在模态框显示时启动动画
+            const nameModal = document.getElementById('nameModal');
+            const giftModal = document.getElementById('giftModal');
+            const isModalShowing = (nameModal && nameModal.classList.contains('show')) ||
+                (giftModal && giftModal.classList.contains('show'));
+
+            // 如果动画已暂停、没有用户名、或模态框还在显示，则不启动动画
+            if (animationPaused || !userName || isModalShowing) {
+                return;
+            }
+
+            // 重置已使用的文字列表，确保新的一轮能显示所有文字
+            usedMessages = [];
+
+            // 在提示框开始出现后播放背景音乐
+            // 延迟一小段时间，等待第一个提示框开始弹出动画
+            setTimeout(() => {
+                startBackgroundMusic();
+            }, 200);
+
+            const count = getBoxCount();
+            // 立即创建所有提示框，弹出时间由每个框内部的popDelay控制
+            // 分批创建DOM元素，避免一次性创建太多导致卡顿
+            const batchSize = count > 50 ? 10 : 8;
+            let batchIndex = 0;
+
+            function createBatch() {
+                const end = Math.min(batchIndex + batchSize, count);
+                // 立即创建这一批的提示框（弹出动画由popDelay控制）
+                for (let i = batchIndex; i < end && !animationPaused; i++) {
+                    createMessageBox(i);
+                }
+                batchIndex = end;
+                if (batchIndex < count && !animationPaused) {
+                    // 下一批稍微延迟，避免浏览器阻塞
+                    setTimeout(createBatch, 50);
+                }
+            }
+
+            createBatch();
+        }
+
+        // 处理窗口大小变化 - 重新创建提示框铺满新屏幕
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                // 检查模态框是否还在显示，如果还在显示则不启动动画
+                const nameModal = document.getElementById('nameModal');
+                const giftModal = document.getElementById('giftModal');
+                const isModalShowing = (nameModal && nameModal.classList.contains('show')) ||
+                    (giftModal && giftModal.classList.contains('show'));
+
+                // 只有在动画应该运行且用户已经确认的情况下才重新创建
+                if (!animationPaused && userName && !isModalShowing && messageBoxes.length > 0) {
+                    // 清除现有的提示框
+                    messageBoxes.forEach(box => box.remove());
+                    messageBoxes = [];
+                    // 重新创建铺满新屏幕
+                    startNewRound();
+                }
+            }, 300);
+        });
+
+        // 处理名字输入
+        function handleNameSubmit() {
+            const nameInput = document.getElementById('nameInput');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                alert('请输入你的名字哦~');
+                return;
+            }
+
+            userName = name;
+
+            // 隐藏名字输入框
+            const nameModal = document.getElementById('nameModal');
+            nameModal.classList.remove('show');
+
+            // 显示礼物确认框
+            setTimeout(() => {
+                const giftModal = document.getElementById('giftModal');
+                const giftMessage = document.getElementById('giftMessage');
+                giftMessage.textContent = `亲爱的${userName}，这里有你的一个神秘礼物，确定要打开吗？`;
+                giftModal.classList.add('show');
+            }, 300);
+        }
+
+        // 处理礼物确认
+        function handleGiftConfirm() {
+            // 隐藏礼物确认框
+            const giftModal = document.getElementById('giftModal');
+            giftModal.classList.remove('show');
+
+            // 由于用户点击了按钮（用户交互），现在可以尝试播放音乐
+            // 在用户交互后立即尝试，这样更可能成功
+            if (!backgroundMusic) {
+                backgroundMusic = document.getElementById('backgroundMusic');
+            }
+            if (backgroundMusic && !musicStarted) {
+                backgroundMusic.loop = true;
+                const playPromise = backgroundMusic.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.log('音乐播放可能需要更多用户交互');
+                    });
+                }
+            }
+
+            // 开始动画
+            setTimeout(() => {
+                startNewRound();
+            }, 300);
+        }
+
+        // 初始化页面（页面加载时）
+        document.addEventListener('DOMContentLoaded', () => {
+            // 初始化背景音乐
+            backgroundMusic = document.getElementById('backgroundMusic');
+
+            // 如果音频元素存在但没有源，提示用户添加音频文件
+            if (backgroundMusic && backgroundMusic.children.length === 0) {
+                console.log('提示：请在HTML中添加音频文件，例如：');
+                console.log('<source src="your-music.mp3" type="audio/mpeg">');
+            }
+
+            // 监听音乐播放结束事件（用于调试，实际使用loop自动重复）
+            if (backgroundMusic) {
+                backgroundMusic.addEventListener('ended', () => {
+                    console.log('背景音乐播放结束，开始循环播放');
+                });
+
+                // 处理音频加载错误
+                backgroundMusic.addEventListener('error', (e) => {
+                    console.warn('音频加载失败，请检查音频文件路径');
+                });
+
+                // 确保音乐设置为循环播放
+                backgroundMusic.loop = true;
+            }
+
+            // 移动端优化：输入框处理和键盘管理
+            const nameInput = document.getElementById('nameInput');
+
+            // 回车键提交
+            nameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleNameSubmit();
+                }
+            });
+
+            // 移动端：当输入框获得焦点时，延迟滚动到可视区域
+            nameInput.addEventListener('focus', () => {
+                setTimeout(() => {
+                    nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 300);
+            });
+
+            // 移动端：防止输入时页面缩放
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', (e) => {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, false);
+        });
+
+        // 移动端：处理虚拟键盘弹出时的视口变化
+        let viewportHeight = window.innerHeight;
+        let keyboardResizeTimer;
+        window.addEventListener('resize', () => {
+            // 分离虚拟键盘处理和窗口大小变化处理
+            clearTimeout(keyboardResizeTimer);
+            keyboardResizeTimer = setTimeout(() => {
+                const currentHeight = window.innerHeight;
+                if (currentHeight < viewportHeight * 0.75) {
+                    // 虚拟键盘弹出，调整模态框位置
+                    const nameModal = document.getElementById('nameModal');
+                    if (nameModal && nameModal.classList.contains('show')) {
+                        nameModal.style.alignItems = 'flex-start';
+                        nameModal.style.paddingTop = '10vh';
+                    }
+                } else if (currentHeight > viewportHeight * 0.9) {
+                    // 虚拟键盘收起
+                    const nameModal = document.getElementById('nameModal');
+                    if (nameModal) {
+                        nameModal.style.alignItems = 'center';
+                        nameModal.style.paddingTop = '0';
+                    }
+                    viewportHeight = currentHeight;
+                }
+            }, 100);
+        });
+
+        // 确保在页面可见时创建提示框（只在用户已确认后）
+        document.addEventListener('visibilitychange', () => {
+            // 检查模态框是否还在显示
+            const nameModal = document.getElementById('nameModal');
+            const giftModal = document.getElementById('giftModal');
+            const isModalShowing = (nameModal && nameModal.classList.contains('show')) ||
+                (giftModal && giftModal.classList.contains('show'));
+
+            // 只有在用户已确认且模态框已关闭的情况下才启动动画
+            if (!document.hidden && messageBoxes.length === 0 && !animationPaused && userName && !isModalShowing) {
+                startNewRound();
+            }
+        });
+    </script>
+</body>
+
+</html>
